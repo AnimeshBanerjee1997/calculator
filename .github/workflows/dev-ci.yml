@@ -1,9 +1,14 @@
-# Early feedback: every push to dev runs the full regression suite.
+# Early feedback for dev:
+#   - pull requests into dev (feature branches) run the full suite before merging
+#   - every push to dev runs it again on the merged result
+# Recommended required check on dev: "regression / Regression verdict"
 
 name: Dev CI
 
 on:
   push:
+    branches: [dev]
+  pull_request:
     branches: [dev]
   workflow_dispatch:
 

@@ -8,8 +8,9 @@ The browser handles input and display, and a Node.js backend does the math. Resu
 ```
 npm install      # once, installs the test tooling
 npm start        # http://localhost:3456   (set PORT to change)
-npm test         # unit + regression tests
-npm run test:all # everything CI runs, incl. browser tests (run `npx playwright install chromium` once first)
+npm test         # unit + API + regression tests
+npm run test:e2e # Gherkin behaviour specs in the browser (run `npx playwright install chromium` once first)
+npm run test:all # everything CI runs: lint, spec lint, coverage, browser tests, traceability
 ```
 
 You need Node.js 22.8 or newer. The app itself has no runtime dependencies.
@@ -23,6 +24,8 @@ You need Node.js 22.8 or newer. The app itself has no runtime dependencies.
 - Dividing by zero shows an error message.
 
 ## API
+
+The full contract is in [specs/api/openapi.yaml](specs/api/openapi.yaml). In short:
 
 `POST /api/calculate` with the body `{ "a": "12", "b": "3", "operation": "add" | "subtract" | "multiply" | "divide" }`
 
@@ -40,10 +43,12 @@ You need Node.js 22.8 or newer. The app itself has no runtime dependencies.
 server.js          HTTP server: static files + /api/calculate
 lib/calc.js        exact decimal math and the 10-digit limit
 public/            frontend (index.html, styles.css, app.js)
+specs/             requirements, OpenAPI spec, Gherkin feature files (source of truth)
 test/unit/         engine unit tests
+test/api/          spec-driven API tests (examples + fuzzing from openapi.yaml)
 test/regression/   golden baseline, property, API contract and bug-registry tests
-test/e2e/          Playwright browser tests
-scripts/           baseline generator
+test/e2e/          step definitions for specs/features (playwright-bdd)
+scripts/           baseline generator, traceability check, CI test summary
 .github/workflows/ CI gates for dev → qa → main
 ```
 
@@ -53,9 +58,10 @@ Code moves in one direction: **dev → qa → main**. There are no hotfixes.
 
 | Branch | Purpose |
 |--------|---------|
+| `feature/*` | Work in progress. Open a PR into `dev`; it must pass the full suite. |
 | `dev`  | Day-to-day development. Every push runs the full regression suite. |
 | `qa`   | Testing. Changes arrive only through a PR from `dev`, which must pass the suite. Once merged, the suite runs again on qa and, if it passes, the code is released to `main` automatically. |
 | `main` | Production-ready code. Changes arrive only through the automated release PR from `qa`. |
 
 To release, open a pull request from `dev` into `qa`. The pipeline does the rest.
-See [docs/REGRESSION.md](docs/REGRESSION.md) for the full framework and the one-time GitHub setup.
+See [docs/REGRESSION.md](docs/REGRESSION.md) for the spec-driven workflow, the test layers, running tests against a deployed environment, and the one-time GitHub setup.

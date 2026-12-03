@@ -13,7 +13,7 @@ const { assertMatchesSpec, examples } = require('../helpers/openapi');
 const ctx = useTarget();
 
 for (const ex of examples()) {
-  test(`[REQ-008] spec example "${ex.name}": ${ex.summary}`, async () => {
+  test(`[REQ-008] spec example ${ex.name}: ${ex.summary}`, async () => {
     const res = await postCalc(ctx, ex.request);
     const body = await res.json();
     assert.strictEqual(res.status, ex.status, `status for ${JSON.stringify(ex.request)}`);
