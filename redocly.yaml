@@ -1,0 +1,6 @@
+# Lint rules for specs/api/openapi.yaml (npm run lint:spec)
+extends:
+  - recommended-strict
+rules:
+  info-contact: off
+  operation-4xx-problem-details-rfc7807: off   # our error shape is { ok, error, message }

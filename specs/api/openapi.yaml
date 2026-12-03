@@ -1,0 +1,203 @@
+openapi: 3.1.0
+info:
+  title: Apricot Calculator API
+  version: 1.0.0
+  description: |
+    Source of truth for the calculator's HTTP contract.
+
+    Spec-driven tests use this file in two ways:
+      * every response the test suites receive is validated against the schema
+        for its status code (test/helpers/openapi.js);
+      * every named request example (including x-negative-examples) is executed and
+        compared with the response example that has the same name
+        (test/api/spec-examples.test.js).
+
+    So adding an example here adds a test. Requirement IDs (REQ-xxx) refer to
+    specs/requirements.md.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: /
+    description: Same origin as the web app (local, QA or production)
+tags:
+  - name: calculate
+    description: Arithmetic on two numbers with a 10-digit result limit
+security: []
+paths:
+  /api/calculate:
+    post:
+      operationId: calculate
+      tags: [calculate]
+      summary: Calculate `a <operation> b`
+      description: |
+        Exact decimal arithmetic. Results have at most 10 digits in total; a decimal
+        part is rounded half-up to fit. A whole-number part over 10 digits is LIMIT_OVER.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalculateRequest'
+            examples:
+              add:
+                summary: 'REQ-001: addition'
+                value: { a: '12', b: '3', operation: add }
+              subtract:
+                summary: 'REQ-001: subtraction can go negative'
+                value: { a: '2', b: '3', operation: subtract }
+              multiply:
+                summary: 'REQ-001: multiplication'
+                value: { a: '6', b: '7', operation: multiply }
+              divide:
+                summary: 'REQ-001: division'
+                value: { a: '10', b: '4', operation: divide }
+              numericInput:
+                summary: 'REQ-008: JSON numbers are accepted as operands'
+                value: { a: 6, b: 7, operation: multiply }
+              exactDecimals:
+                summary: 'REQ-002: 0.1 + 0.2 is exactly 0.3'
+                value: { a: '0.1', b: '0.2', operation: add }
+              roundHalfUp:
+                summary: 'REQ-004: rounded half-up to 10 digits'
+                value: { a: '2', b: '3', operation: divide }
+              tenDigitResult:
+                summary: 'REQ-003: a 10-digit result is allowed'
+                value: { a: '9999999998', b: '1', operation: add }
+              limitOver:
+                summary: 'REQ-003: a result over 10 digits is LIMIT_OVER'
+                value: { a: '9999999999', b: '2', operation: multiply }
+              divideByZero:
+                summary: 'REQ-006: division by zero'
+                value: { a: '5', b: '0', operation: divide }
+              inputTooLong:
+                summary: 'REQ-005: operand has more than 10 digits'
+                value: { a: '12345678901', b: '1', operation: add }
+      # Requests that deliberately break the request schema. They are executed by
+      # test/api/spec-examples.test.js exactly like the examples above.
+      x-negative-examples:
+        invalidNumber:
+          summary: 'REQ-007: operand is not a number'
+          value: { a: 'abc', b: '1', operation: add }
+        invalidOperation:
+          summary: 'REQ-007: unknown operation'
+          value: { a: '1', b: '1', operation: modulo }
+      responses:
+        '200':
+          description: The result, as a decimal string of at most 10 digits
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalculateSuccess'
+              examples:
+                add: { value: { ok: true, result: '15' } }
+                subtract: { value: { ok: true, result: '-1' } }
+                multiply: { value: { ok: true, result: '42' } }
+                divide: { value: { ok: true, result: '2.5' } }
+                numericInput: { value: { ok: true, result: '42' } }
+                exactDecimals: { value: { ok: true, result: '0.3' } }
+                roundHalfUp: { value: { ok: true, result: '0.666666667' } }
+                tenDigitResult: { value: { ok: true, result: '9999999999' } }
+        '400':
+          description: The request is invalid (bad JSON, bad number, too many digits, unknown operation)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientError'
+              examples:
+                invalidNumber:
+                  value: { ok: false, error: INVALID_NUMBER, message: '"abc" is not a valid number' }
+                inputTooLong:
+                  value: { ok: false, error: INPUT_TOO_LONG, message: Numbers can have at most 10 digits }
+                invalidOperation:
+                  value: { ok: false, error: INVALID_OPERATION, message: Unknown operation "modulo" }
+        '405':
+          description: Any method other than POST
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MethodNotAllowed'
+        '422':
+          description: The request is valid but the result cannot be represented
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalculationError'
+              examples:
+                limitOver:
+                  value: { ok: false, error: LIMIT_OVER, message: Result is more than 10 digits }
+                divideByZero:
+                  value: { ok: false, error: DIVIDE_BY_ZERO, message: Cannot divide by zero }
+        '500':
+          description: Unexpected server failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerError'
+
+components:
+  schemas:
+    Operand:
+      description: A decimal number with at most 10 digits, e.g. "12", "-0.5". Strings are preferred.
+      oneOf:
+        - type: string
+          pattern: '^\s*-?\d+(\.\d+)?\s*$'
+        - type: number
+    CalculateRequest:
+      type: object
+      required: [a, b, operation]
+      properties:
+        a:
+          $ref: '#/components/schemas/Operand'
+        b:
+          $ref: '#/components/schemas/Operand'
+        operation:
+          type: string
+          enum: [add, subtract, multiply, divide]
+    CalculateSuccess:
+      type: object
+      additionalProperties: false
+      required: [ok, result]
+      properties:
+        ok:
+          const: true
+        result:
+          description: Decimal string, at most 10 digits, no trailing zeros, never "-0"
+          type: string
+          pattern: '^(0|-?(?!0\d)\d+(\.\d*[1-9])?)$'
+          maxLength: 12
+    ErrorBase:
+      type: object
+      required: [ok, error, message]
+      properties:
+        ok:
+          const: false
+        error:
+          type: string
+        message:
+          type: string
+          minLength: 1
+    ClientError:
+      allOf:
+        - $ref: '#/components/schemas/ErrorBase'
+        - properties:
+            error:
+              enum: [BAD_REQUEST, INVALID_NUMBER, INPUT_TOO_LONG, INVALID_OPERATION]
+    CalculationError:
+      allOf:
+        - $ref: '#/components/schemas/ErrorBase'
+        - properties:
+            error:
+              enum: [LIMIT_OVER, DIVIDE_BY_ZERO]
+    MethodNotAllowed:
+      allOf:
+        - $ref: '#/components/schemas/ErrorBase'
+        - properties:
+            error:
+              const: METHOD_NOT_ALLOWED
+    ServerError:
+      allOf:
+        - $ref: '#/components/schemas/ErrorBase'
+        - properties:
+            error:
+              const: SERVER_ERROR

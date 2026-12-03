@@ -24,6 +24,14 @@ function useServer() {
   return ctx;
 }
 
+// Where API tests send requests. Set API_BASE_URL (e.g. https://qa.example.com) to run
+// them against a deployed environment; otherwise the app starts in-process.
+function useTarget() {
+  const remote = process.env.API_BASE_URL;
+  if (!remote) return useServer();
+  return { url: remote.replace(/\/+$/, ''), remote: true };
+}
+
 function postCalc(ctx, body, headers = {}) {
   return fetch(`${ctx.url}/api/calculate`, {
     method: 'POST',
@@ -50,4 +58,4 @@ function rawGet(ctx, rawPath) {
   });
 }
 
-module.exports = { useServer, postCalc, rawGet };
+module.exports = { useServer, useTarget, postCalc, rawGet };

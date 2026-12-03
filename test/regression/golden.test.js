@@ -13,14 +13,14 @@ const { OPERANDS, BASELINE_PATH } = require('../../scripts/update-baseline');
 
 const baseline = JSON.parse(fs.readFileSync(BASELINE_PATH, 'utf8'));
 
-test('baseline covers the full operand × operation matrix', () => {
+test('[REQ-001] baseline covers the full operand × operation matrix', () => {
   assert.strictEqual(baseline.count, baseline.cases.length);
   assert.strictEqual(baseline.cases.length, OPERANDS.length ** 2 * OPERATIONS.length,
     'Operands changed without regenerating the baseline (npm run baseline:update)');
 });
 
 for (const operation of OPERATIONS) {
-  test(`golden cases: ${operation}`, () => {
+  test(`[REQ-001, REQ-003, REQ-004] golden cases: ${operation}`, () => {
     const mismatches = [];
     for (const c of baseline.cases.filter((x) => x.operation === operation)) {
       let actual;

@@ -10,3 +10,6 @@ playwright-report/
 blob-report/
 coverage/
 public-regression-probe/
+
+# generated reports
+reports/

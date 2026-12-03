@@ -63,7 +63,7 @@ function toScaled(str) {
 
 const ctx = (a, b, op) => `seed=${SEED} ${a} ${op} ${b}`;
 
-test(`integer add/subtract/multiply match BigInt reference (${RUNS} runs)`, () => {
+test(`[REQ-001, REQ-003] integer add/subtract/multiply match BigInt reference (${RUNS} runs)`, () => {
   const ref = { add: (x, y) => x + y, subtract: (x, y) => x - y, multiply: (x, y) => x * y };
   for (let i = 0; i < RUNS; i++) {
     const a = randomInteger();
@@ -81,7 +81,7 @@ test(`integer add/subtract/multiply match BigInt reference (${RUNS} runs)`, () =
   }
 });
 
-test(`division is correctly rounded to within half a unit (${RUNS} runs)`, () => {
+test(`[REQ-004] division is correctly rounded to within half a unit (${RUNS} runs)`, () => {
   for (let i = 0; i < RUNS; i++) {
     const a = randomInteger();
     const b = randomInteger();
@@ -109,7 +109,7 @@ test(`division is correctly rounded to within half a unit (${RUNS} runs)`, () =>
   }
 });
 
-test(`algebraic invariants hold for decimals (${RUNS} runs)`, () => {
+test(`[REQ-002] algebraic invariants hold for decimals (${RUNS} runs)`, () => {
   for (let i = 0; i < RUNS; i++) {
     const a = randomDecimal();
     const b = randomDecimal();
@@ -129,7 +129,7 @@ test(`algebraic invariants hold for decimals (${RUNS} runs)`, () => {
   }
 });
 
-test(`every successful result is well-formed (${RUNS} runs)`, () => {
+test(`[REQ-015] every successful result is well-formed (${RUNS} runs)`, () => {
   const ops = ['add', 'subtract', 'multiply', 'divide'];
   for (let i = 0; i < RUNS; i++) {
     const a = rand() < 0.5 ? randomInteger() : randomDecimal();
