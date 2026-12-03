@@ -8,11 +8,11 @@
   --key-hover: #2f3550;
   --key-util: #33384f;
   --text: #eef0f7;
-  --muted: #8a90a8;
+  --muted: #9aa0b6;
   --accent: #ffb454;
   --accent-deep: #ff7a59;
   --accent-ink: #2a1605;
-  --error: #ff6b6b;
+  --error: #ff8585;
   --error-soft: rgba(255, 107, 107, 0.12);
   --shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6);
   --radius: 28px;
@@ -30,9 +30,9 @@
     --key-hover: #ebe3d8;
     --key-util: #e6ddd1;
     --text: #1d1f2b;
-    --muted: #7b7f90;
+    --muted: #5c6070;
     --accent-ink: #3a1f06;
-    --error: #e5484d;
+    --error: #b42318;
     --error-soft: rgba(229, 72, 77, 0.1);
     --shadow: 0 30px 60px -25px rgba(90, 60, 30, 0.35);
   }

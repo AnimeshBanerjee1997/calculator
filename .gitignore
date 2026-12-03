@@ -13,3 +13,4 @@ public-regression-probe/
 
 # generated reports
 reports/
+.features-gen/
